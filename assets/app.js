@@ -25,7 +25,7 @@ $("#ticket-form").addEventListener("submit",async e=>{
 });
 const loginPanel=$("#login-panel"),inbox=$("#inbox-panel");
 function showLoggedOut(){loginPanel.hidden=false;inbox.hidden=true}
-function showLoggedIn(user){loginPanel.hidden=true;inbox.hidden=false;$("#staff-email").textContent=user.email||"Authorized staff";loadTickets()}
+function showLoggedIn(user){loginPanel.hidden=true;inbox.hidden=false;$("#staff-email").textContent=(user.email||"Authorized staff")+" · "+(user.app_metadata?.aogg_role||"staff");loadTickets()}
 async function loadTickets(){
  const host=$("#ticket-list");host.textContent="Loading tickets…";
  if(!client){host.textContent="Supabase is not configured.";return}
@@ -52,11 +52,11 @@ async function loadTickets(){
 $("#login-form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target);const out=$("#login-message");if(!client){msg(out,"The staff inbox is not configured yet.",true);return}
  const {data,error}=await client.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});
  if(error){msg(out,error.message,true);return}
- if(data.user?.app_metadata?.aogg_role!=="admin"){await client.auth.signOut();msg(out,"This account is not authorized for the AOGG staff inbox.",true);return}
+ if(!["founder","admin","moderator"].includes(data.user?.app_metadata?.aogg_role)){await client.auth.signOut();msg(out,"This account is not authorized for the AOGG staff inbox.",true);return}
  msg(out,"");showLoggedIn(data.user)
 });
 $("#logout").onclick=async()=>{await client.auth.signOut();showLoggedOut()};
 $("#refresh").onclick=loadTickets;$("#status-filter").onchange=loadTickets;
-if(client){client.auth.getSession().then(async({data})=>{const user=data.session?.user;if(user?.app_metadata?.aogg_role==="admin")showLoggedIn(user);else showLoggedOut()})}
+if(client){client.auth.getSession().then(async({data})=>{const user=data.session?.user;if(["founder","admin","moderator"].includes(user?.app_metadata?.aogg_role))showLoggedIn(user);else showLoggedOut()})}
 else {$("#ticket-message").textContent="Secure ticket setup pending. Use the Discord invite for now."}
 })();
