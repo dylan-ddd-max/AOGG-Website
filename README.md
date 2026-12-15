@@ -18,8 +18,8 @@ Public website for AOGG — The Administration of Global Games, an independent V
 ## Important setup still required
 The Discord invitation is already linked on the website. The ticket form and staff inbox are intentionally not active until Supabase is configured.
 
-Follow the AOGG setup guide from the launch package:
-1. Create a Supabase project and run `supabase/migrations/001_create_tickets.sql`.
+Follow the repository's [Supabase setup guide](SUPABASE_SETUP.md):
+1. Create a Supabase project and run `supabase/migrations/001_create_tickets.sql` in the Supabase SQL Editor.
 2. Deploy `supabase/functions/create-ticket/` and configure its server-side secrets.
 3. Put only the Supabase project URL and public anon/publishable key in `assets/config.js`.
 4. Configure staff accounts and the admin app metadata role as described in the setup guide.
