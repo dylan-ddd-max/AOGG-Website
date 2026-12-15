@@ -3,5 +3,5 @@ window.AOGG_CONFIG = {
   SUPABASE_URL: "https://bppxzuvcaozrkukcknte.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_1wHtlUpj4Un3mttngFrJMQ_wGNd68li",
   DISCORD_INVITE_URL: "https://discord.gg/x5t2x3wzM",
-  CONTACT_EMAIL: ""
+  CONTACT_EMAIL: "AOGGSUPPORT@gmail.com"
 };
