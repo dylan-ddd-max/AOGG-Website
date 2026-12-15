@@ -40,9 +40,8 @@ $("#ticket-form").addEventListener("submit",async e=>{
    if(!result?.reference)throw new Error("The server did not return a ticket reference.");
    msg(out,"Ticket received. Your reference is "+result.reference+". Keep this reference for follow-up.");
    e.target.reset();
-   turnstileToken="";if(window.turnstile&&$("#ticket-turnstile").firstChild)window.turnstile.reset();ticketButton.disabled=true;turnstileStatus.textContent="Please complete the security check again for your next submission.";
  }catch(err){msg(out,err.message||"Unable to submit right now. Please try again later.",true)}
- finally{button.disabled=!turnstileToken;button.textContent="Submit ticket"}
+ finally{if(window.turnstile&&$("#ticket-turnstile").firstChild){turnstileToken="";window.turnstile.reset();}button.disabled=true;turnstileStatus.textContent="Please complete the security check again before another submission.";button.textContent="Submit ticket"}
 });
 const loginPanel=$("#login-panel"),inbox=$("#inbox-panel"),staffPanel=$("#staff-management");
 let currentUser=null;
