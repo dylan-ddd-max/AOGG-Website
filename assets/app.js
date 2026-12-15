@@ -96,7 +96,7 @@ $("#security-test-button").addEventListener("click",async()=>{
   const {data,error}=await client.functions.invoke("create-ticket",{body:{security_test:true,turnstile_token:turnstileToken}});
   if(error)throw error;
   if(!data?.ok||data.security_test!=="passed")throw new Error(data?.error||"The security check did not pass.");
-  msg(out,"Success: Supabase accepted the Cloudflare token. No ticket was created.");
+  msg(out,"Success! Test ticket "+data.reference+" was saved. Discord notification: "+(data.discord_notified?"sent.":"not confirmed — please check the AOGG Discord channel."));
  }catch(err){msg(out,err.message||"Security test failed.",true)}
  finally{turnstileToken="";if(window.turnstile&&$("#ticket-turnstile").firstChild)window.turnstile.reset();button.disabled=true;ticketButton.disabled=true;turnstileStatus.textContent="Please complete the security check again before another test."}
 });
