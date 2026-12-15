@@ -23,14 +23,21 @@ $("#ticket-form").addEventListener("submit",async e=>{
  }catch(err){msg(out,err.message||"Unable to submit right now. Please try again later.",true)}
  finally{button.disabled=false;button.textContent="Submit ticket"}
 });
-const loginPanel=$("#login-panel"),inbox=$("#inbox-panel");
-function showLoggedOut(){loginPanel.hidden=false;inbox.hidden=true}
-function showLoggedIn(user){loginPanel.hidden=true;inbox.hidden=false;$("#staff-email").textContent=(user.email||"Authorized staff")+" · "+(user.app_metadata?.aogg_role||"staff");loadTickets()}
+const loginPanel=$("#login-panel"),inbox=$("#inbox-panel"),staffPanel=$("#staff-management");
+let currentUser=null;
+function showLoggedOut(){currentUser=null;loginPanel.hidden=false;inbox.hidden=true;staffPanel.hidden=true}
+function showLoggedIn(user){
+ currentUser=user;loginPanel.hidden=true;inbox.hidden=false;
+ $("#staff-email").textContent=(user.email||"Authorized staff")+" · "+(user.app_metadata?.aogg_role||"staff");
+ staffPanel.hidden=user.app_metadata?.aogg_role!=="founder";
+ loadTickets();
+ if(!staffPanel.hidden)loadStaff();
+}
 async function loadTickets(){
  const host=$("#ticket-list");host.textContent="Loading tickets…";
  if(!client){host.textContent="Supabase is not configured.";return}
  const status=$("#status-filter").value;
- let q=client.from("tickets").select("id,reference,created_at,display_name,contact,platform,category,subject,details,status,assigned_to,internal_notes").order("created_at",{ascending:false}).limit(200);
+ let q=client.from("tickets").select("id,reference,created_at,display_name,contact,platform,category,subject,details,status,internal_notes").order("created_at",{ascending:false}).limit(200);
  if(status!=="all")q=q.eq("status",status);
  const {data,error}=await q;if(error){host.textContent=error.message;return}
  host.replaceChildren();
@@ -45,11 +52,56 @@ async function loadTickets(){
   const state=document.createElement("select");["Open","In review","Resolved","Closed"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;if(s===t.status)o.selected=true;state.append(o)});
   const note=document.createElement("textarea");note.placeholder="Internal staff note (not visible to submitter)";note.value=t.internal_notes||"";
   const save=document.createElement("button");save.className="button primary";save.textContent="Save";
-  save.onclick=async()=>{save.disabled=true;const {error}=await client.from("tickets").update({status:state.value,internal_notes:note.value}).eq("id",t.id);save.disabled=false;if(error)alert(error.message);else loadTickets()};
+  save.onclick=async()=>{
+   save.disabled=true;save.textContent="Saving…";
+   const {data:result,error}=await client.functions.invoke("update-ticket",{body:{id:t.id,status:state.value,internal_notes:note.value}});
+   save.disabled=false;save.textContent="Save";
+   if(error||!result?.ok)alert(result?.error||error?.message||"Unable to save ticket.");else loadTickets();
+  };
   controls.append(state,note,save);card.append(controls);host.append(card);
  }
 }
-$("#login-form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target);const out=$("#login-message");if(!client){msg(out,"The staff inbox is not configured yet.",true);return}
+async function manageStaff(payload){
+ const {data,error}=await client.functions.invoke("manage-staff",{body:payload});
+ if(error)throw new Error(error.message||"Staff management request failed.");
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+async function loadStaff(){
+ const host=$("#staff-list");host.textContent="Loading staff…";
+ try{
+  const data=await manageStaff({action:"list"});host.replaceChildren();
+  if(!data.staff?.length){host.textContent="No staff accounts found.";return}
+  for(const person of data.staff){
+   const row=document.createElement("div");row.className="staff-row";
+   const details=document.createElement("div");
+   const email=document.createElement("b");email.textContent=person.email||"Unknown email";
+   const roleText=document.createElement("div");roleText.className="ticket-meta";roleText.textContent=person.role;
+   details.append(email,roleText);row.append(details);
+   if(person.role!=="founder"){
+    const actions=document.createElement("div");actions.className="staff-actions";
+    const role=document.createElement("select");
+    [["admin","Admin"],["moderator","Moderator"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;if(v===person.role)o.selected=true;role.append(o)});
+    const save=document.createElement("button");save.className="button ghost";save.textContent="Update role";
+    save.onclick=async()=>{save.disabled=true;try{const result=await manageStaff({action:"set_role",user_id:person.id,role:role.value});alert(result.message);loadStaff()}catch(err){alert(err.message)}finally{save.disabled=false}};
+    const remove=document.createElement("button");remove.className="button ghost danger";remove.textContent="Remove";
+    remove.onclick=async()=>{if(!confirm("Remove AOGG staff access for "+(person.email||"this account")+"?"))return;remove.disabled=true;try{const result=await manageStaff({action:"remove",user_id:person.id});alert(result.message);loadStaff()}catch(err){alert(err.message)}finally{remove.disabled=false}};
+    actions.append(role,save,remove);row.append(actions);
+   }
+   host.append(row);
+  }
+ }catch(err){host.textContent=err.message}
+}
+$("#staff-invite-form").addEventListener("submit",async e=>{
+ e.preventDefault();const button=$("#invite-staff-button"),out=$("#staff-message");
+ const f=new FormData(e.target);button.disabled=true;msg(out,"Sending invitation…");
+ try{const result=await manageStaff({action:"invite",email:f.get("email"),role:f.get("role")});msg(out,result.message);e.target.reset();loadStaff()}
+ catch(err){msg(out,err.message,true)}
+ finally{button.disabled=false}
+});
+$("#login-form").addEventListener("submit",async e=>{
+ e.preventDefault();const f=new FormData(e.target);const out=$("#login-message");
+ if(!client){msg(out,"The staff inbox is not configured yet.",true);return}
  const {data,error}=await client.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});
  if(error){msg(out,error.message,true);return}
  if(!["founder","admin","moderator"].includes(data.user?.app_metadata?.aogg_role)){await client.auth.signOut();msg(out,"This account is not authorized for the AOGG staff inbox.",true);return}
@@ -57,6 +109,7 @@ $("#login-form").addEventListener("submit",async e=>{e.preventDefault();const f=
 });
 $("#logout").onclick=async()=>{await client.auth.signOut();showLoggedOut()};
 $("#refresh").onclick=loadTickets;$("#status-filter").onchange=loadTickets;
+$("#refresh-staff").onclick=loadStaff;
 if(client){client.auth.getSession().then(async({data})=>{const user=data.session?.user;if(["founder","admin","moderator"].includes(user?.app_metadata?.aogg_role))showLoggedIn(user);else showLoggedOut()})}
 else {$("#ticket-message").textContent="Secure ticket setup pending. Use the Discord invite for now."}
 })();
