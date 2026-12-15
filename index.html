@@ -7,11 +7,11 @@
 <title>AOGG | VRChat Community Safety</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=20261215-4">
+<link rel="stylesheet" href="assets/styles.css?v=20261215-5">
 </head>
 <body>
 <header class="site-header"><a class="brand" href="#"><span class="brand-mark">A</span><span><b>AOGG</b><small>THE ADMINISTRATION OF GLOBAL GAMES</small></span></a>
-<nav><a href="#mission">About</a><a href="#services">Services</a><a href="#standards">Standards</a><a href="#contact">Contact</a><a class="nav-button" href="#ticket">Submit a ticket</a><a href="#staff" id="staff-nav">Staff</a></nav>
+<nav><a href="#mission">About</a><a href="#services">Services</a><a href="#standards">Standards</a><a href="#contact">Contact</a><a href="resources.html">Resources</a><a class="nav-button" href="#ticket">Submit a ticket</a><a href="#staff" id="staff-nav">Staff</a></nav>
 <button class="menu-toggle" id="menu-toggle" aria-label="Open menu">☰</button></header>
 <main>
 <section class="hero wrap"><div class="eyebrow">INDEPENDENT VRCHAT COMMUNITY ORGANIZATION</div><h1>Safer spaces.<br><span>Stronger communities.</span></h1>
@@ -32,8 +32,9 @@
 <label>Subject *<input name="subject" maxlength="120" required></label>
 <label>Details *<textarea name="details" minlength="20" maxlength="4000" required placeholder="What happened? Include relevant context and what help you are requesting."></textarea></label>
 <label class="trap">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
+<div id="ticket-turnstile" aria-label="Security verification"></div><p class="fine" id="turnstile-status">Security verification is being configured. Ticket submissions will open once verification is ready.</p>
 <label class="consent"><input type="checkbox" name="ack" required> I understand this is not an emergency service and will not submit passwords or sensitive identity documents.</label>
-<button class="button primary" type="submit" id="submit-ticket">Submit ticket</button><div class="form-message" id="ticket-message" role="status"></div>
+<button class="button primary" type="submit" id="submit-ticket" disabled>Submit ticket</button><div class="form-message" id="ticket-message" role="status"></div>
 <p class="fine">Ticket submissions are stored in AOGG's configured support database. Authorized administrators can review them. See the Privacy Notice.</p></form></div></div></section>
 <section class="section wrap" id="contact"><div class="section-kicker">CONTACT</div><h2>Connect with AOGG.</h2><p class="intro">Join our Discord community or use the support form. For general enquiries, email AOGG Support.</p><div class="contact-actions"><a class="button primary" id="discord-link" href="https://discord.gg/x5t2x3wzM">Join AOGG Discord</a><a class="button ghost" href="mailto:AOGGSUPPORT@gmail.com">Email AOGG Support</a><a class="button ghost" href="#ticket">Open a support ticket</a></div></section>
 <section class="section alt" id="staff"><div class="wrap"><div class="section-kicker">AUTHORIZED PERSONNEL</div><h2>Staff inbox</h2><div class="panel login-panel" id="login-panel"><p>Sign in with an AOGG-authorized staff account. The inbox will become available after secure backend setup.</p><form id="login-form" class="form"><label>Email<input type="email" name="email" required autocomplete="username"></label><label>Password<input type="password" name="password" required autocomplete="current-password"></label><button class="button primary">Sign in</button><button class="button ghost" id="forgot-password" type="button">Forgot password?</button></form><form id="password-recovery-form" class="form" hidden><p>Use the password-reset email sent to your staff email address. Choose a new password below.</p><label>New password<input type="password" name="new_password" minlength="12" required autocomplete="new-password"></label><label>Confirm new password<input type="password" name="confirm_password" minlength="12" required autocomplete="new-password"></label><button class="button primary" type="submit">Update password</button></form><div class="form-message" id="login-message"></div></div>
@@ -42,5 +43,5 @@
 </div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><div><b>AOGG</b><p>The Administration of Global Games</p></div><div>Independent VRChat community safety & moderation initiative.<br>Not affiliated with VRChat, Inc. · <a href="privacy.html">Privacy Notice</a> · <a href="terms.html">Terms</a></div><div>© <span id="year"></span> AOGG</div></div></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/config.js?v=20261215-4"></script><script src="assets/app.js?v=20261215-4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/config.js?v=20261215-5"></script><script src="assets/app.js?v=20261215-5"></script>
 </body></html>
