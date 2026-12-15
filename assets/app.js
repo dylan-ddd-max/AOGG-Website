@@ -4,14 +4,34 @@ const configured = cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("PASTE_") &&
                    cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_ANON_KEY.includes("PASTE_");
 const client = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY) : null;
 const $ = s => document.querySelector(s);
+let turnstileToken = "";
 $("#year").textContent = new Date().getFullYear();
 $("#menu-toggle").onclick=()=>document.querySelector("nav").classList.toggle("open");
 document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>document.querySelector("nav").classList.remove("open")));
 const msg=(el,text,error=false)=>{el.textContent=text;el.classList.toggle("error",error)};
+const ticketButton=$("#submit-ticket"),turnstileStatus=$("#turnstile-status");
+if(cfg.TURNSTILE_SITE_KEY && !cfg.TURNSTILE_SITE_KEY.includes("REPLACE_")){
+ const ts=document.createElement("script");ts.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";ts.async=true;ts.defer=true;
+ ts.onload=()=>{
+  if(!window.turnstile){turnstileStatus.textContent="Security verification could not load. Please try again later.";return}
+  window.turnstile.render("#ticket-turnstile",{sitekey:cfg.TURNSTILE_SITE_KEY,theme:"dark",size:"flexible",action:"aogg_ticket",
+   callback:(token)=>{turnstileToken=token;ticketButton.disabled=false;turnstileStatus.textContent="Security check complete."},
+   "expired-callback":()=>{turnstileToken="";ticketButton.disabled=true;turnstileStatus.textContent="Security check expired. Please complete it again."},
+   "error-callback":()=>{turnstileToken="";ticketButton.disabled=true;turnstileStatus.textContent="Security check could not load. Refresh the page and try again."}
+  });
+ };
+ ts.onerror=()=>{turnstileStatus.textContent="Security verification could not load. Please try again later."};
+ document.head.append(ts);
+}else{
+ ticketButton.disabled=true;
+ turnstileStatus.textContent="Security verification is not configured yet. Public submissions are temporarily unavailable.";
+}
 $("#ticket-form").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("#submit-ticket"),out=$("#ticket-message");
  if(!configured){msg(out,"The secure support inbox is not connected yet. Please use the AOGG Discord invitation below while setup is completed.",true);return}
  const data=Object.fromEntries(new FormData(e.target).entries());
+ if(!turnstileToken){msg(out,"Please complete the security check before submitting.",true);return}
+ data.turnstile_token=turnstileToken;
  if(!data.ack){msg(out,"Please confirm the notice before submitting.",true);return}
  delete data.ack;button.disabled=true;button.textContent="Submitting…";msg(out,"");
  try{
@@ -20,8 +40,9 @@ $("#ticket-form").addEventListener("submit",async e=>{
    if(!result?.reference)throw new Error("The server did not return a ticket reference.");
    msg(out,"Ticket received. Your reference is "+result.reference+". Keep this reference for follow-up.");
    e.target.reset();
+   turnstileToken="";if(window.turnstile&&$("#ticket-turnstile").firstChild)window.turnstile.reset();ticketButton.disabled=true;turnstileStatus.textContent="Please complete the security check again for your next submission.";
  }catch(err){msg(out,err.message||"Unable to submit right now. Please try again later.",true)}
- finally{button.disabled=false;button.textContent="Submit ticket"}
+ finally{button.disabled=!turnstileToken;button.textContent="Submit ticket"}
 });
 const loginPanel=$("#login-panel"),inbox=$("#inbox-panel"),staffPanel=$("#staff-management");
 let currentUser=null;
