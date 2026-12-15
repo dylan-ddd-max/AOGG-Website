@@ -16,7 +16,7 @@
 3. Copy the **site key** into `assets/config.js` by replacing `REPLACE_WITH_CLOUDFLARE_SITE_KEY`. The site key is public and may appear in website code.
 4. In Supabase Edge Function secrets, add:
    - `TURNSTILE_SECRET_KEY` — Cloudflare's secret key. Keep private.
-   - `AOGG_RATE_LIMIT_PEPPER` — a long, randomly generated secret (at least 32 random bytes). Keep private.
+   - No separate rate-limit pepper is needed; the function derives its IP-hash salt from the existing server-only `SUPABASE_SERVICE_ROLE_KEY`.
 5. Confirm the existing secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DISCORD_WEBHOOK_URL`, and `ALLOWED_ORIGIN` remain configured.
 6. Test the live form while the intake flag is still disabled. The widget should load, but submissions should receive a temporary-closed response.
 7. Test invalid/empty tokens against the endpoint and confirm they are rejected. Test that repeated submissions from one connection are limited to 3 per hour.
