@@ -5,5 +5,5 @@ window.AOGG_CONFIG = {
   DISCORD_INVITE_URL: "https://discord.gg/x5t2x3wzM",
   CONTACT_EMAIL: "AOGGSUPPORT@gmail.com",
   // Public Cloudflare Turnstile site key only. Never put the secret key here.
-  TURNSTILE_SITE_KEY: "REPLACE_WITH_CLOUDFLARE_SITE_KEY"
+  TURNSTILE_SITE_KEY: "0x4AAAAAAGxqFlxMZKB-aV0m"
 };
