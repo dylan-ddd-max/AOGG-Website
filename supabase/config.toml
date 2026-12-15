@@ -1,0 +1,4 @@
+project_id = "aogg-support"
+
+[functions.create-ticket]
+verify_jwt = false
