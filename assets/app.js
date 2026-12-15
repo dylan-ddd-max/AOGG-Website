@@ -51,14 +51,21 @@ async function loadTickets(){
   const controls=document.createElement("div");controls.className="ticket-controls";
   const state=document.createElement("select");["Open","In review","Resolved","Closed"].forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;if(s===t.status)o.selected=true;state.append(o)});
   const note=document.createElement("textarea");note.placeholder="Internal staff note (not visible to submitter)";note.value=t.internal_notes||"";
+  let assignee=null;
+  if(["founder","admin"].includes(currentUser?.app_metadata?.aogg_role)){
+   assignee=document.createElement("input");assignee.placeholder="Assigned staff email (Admin only)";assignee.value=t.assigned_to||"";
+   assignee.className="ticket-assignee";
+  }
   const save=document.createElement("button");save.className="button primary";save.textContent="Save";
   save.onclick=async()=>{
    save.disabled=true;save.textContent="Saving…";
-   const {data:result,error}=await client.functions.invoke("update-ticket",{body:{id:t.id,status:state.value,internal_notes:note.value}});
+   const payload={id:t.id,status:state.value,internal_notes:note.value};
+   if(assignee)payload.assigned_to=assignee.value;
+   const {data:result,error}=await client.functions.invoke("update-ticket",{body:payload});
    save.disabled=false;save.textContent="Save";
    if(error||!result?.ok)alert(result?.error||error?.message||"Unable to save ticket.");else loadTickets();
   };
-  controls.append(state,note,save);card.append(controls);host.append(card);
+  if(assignee)controls.append(state,assignee,note,save);else controls.append(state,note,save);card.append(controls);host.append(card);
  }
 }
 async function manageStaff(payload){
