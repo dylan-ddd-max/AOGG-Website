@@ -37,7 +37,7 @@ async function loadTickets(){
  const host=$("#ticket-list");host.textContent="Loading tickets…";
  if(!client){host.textContent="Supabase is not configured.";return}
  const status=$("#status-filter").value;
- let q=client.from("tickets").select("id,reference,created_at,display_name,contact,platform,category,subject,details,status,internal_notes").order("created_at",{ascending:false}).limit(200);
+ let q=client.from("tickets").select("id,reference,created_at,display_name,contact,platform,category,subject,details,status,assigned_to,internal_notes").order("created_at",{ascending:false}).limit(200);
  if(status!=="all")q=q.eq("status",status);
  const {data,error}=await q;if(error){host.textContent=error.message;return}
  host.replaceChildren();
