@@ -15,7 +15,7 @@ if(cfg.TURNSTILE_SITE_KEY && !cfg.TURNSTILE_SITE_KEY.includes("REPLACE_")){
  ts.onload=()=>{
   if(!window.turnstile){turnstileStatus.textContent="Security verification could not load. Please try again later.";return}
   window.turnstile.render("#ticket-turnstile",{sitekey:cfg.TURNSTILE_SITE_KEY,theme:"dark",size:"flexible",action:"aogg_ticket",
-   callback:(token)=>{turnstileToken=token;ticketButton.disabled=false;const testBtn=$("#security-test-button");if(testBtn)testBtn.disabled=false;turnstileStatus.textContent="Security check complete."},
+   callback:(token)=>{turnstileToken=token;ticketButton.disabled=false;turnstileStatus.textContent="Security check complete."},
    "expired-callback":()=>{turnstileToken="";ticketButton.disabled=true;turnstileStatus.textContent="Security check expired. Please complete it again."},
    "error-callback":()=>{turnstileToken="";ticketButton.disabled=true;turnstileStatus.textContent="Security check could not load. Refresh the page and try again."}
   });
@@ -88,18 +88,6 @@ async function loadTickets(){
   if(assignee)controls.append(state,assignee,note,save);else controls.append(state,note,save);card.append(controls);host.append(card);
  }
 }
-$("#security-test-button").addEventListener("click",async()=>{
- const button=$("#security-test-button"),out=$("#security-test-message");
- if(!turnstileToken){msg(out,"Complete the Cloudflare security check in the public ticket form first.",true);return}
- button.disabled=true;msg(out,"Checking Cloudflare with Supabase…");
- try{
-  const {data,error}=await client.functions.invoke("create-ticket",{body:{security_test:true,turnstile_token:turnstileToken}});
-  if(error)throw error;
-  if(!data?.ok||data.security_test!=="passed")throw new Error(data?.error||"The security check did not pass.");
-  msg(out,"Success! Test ticket "+data.reference+" was saved. Discord notification: "+(data.discord_notified?"sent.":"not confirmed — please check the AOGG Discord channel."));
- }catch(err){msg(out,err.message||"Security test failed.",true)}
- finally{turnstileToken="";if(window.turnstile&&$("#ticket-turnstile").firstChild)window.turnstile.reset();button.disabled=true;ticketButton.disabled=true;turnstileStatus.textContent="Please complete the security check again before another test."}
-});
 async function manageStaff(payload){
  const {data,error}=await client.functions.invoke("manage-staff",{body:payload});
  if(error)throw new Error(error.message||"Staff management request failed.");
