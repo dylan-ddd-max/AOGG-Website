@@ -25,9 +25,9 @@ $("#ticket-form").addEventListener("submit",async e=>{
 });
 const loginPanel=$("#login-panel"),inbox=$("#inbox-panel"),staffPanel=$("#staff-management");
 let currentUser=null;
-function showLoggedOut(){currentUser=null;loginPanel.hidden=false;inbox.hidden=true;staffPanel.hidden=true}
+function showLoggedOut(){currentUser=null;loginPanel.hidden=false;inbox.hidden=true;staffPanel.hidden=true;$("#login-form").hidden=false;$("#password-recovery-form").hidden=true}
 function showLoggedIn(user){
- currentUser=user;loginPanel.hidden=true;inbox.hidden=false;
+ currentUser=user;loginPanel.hidden=true;inbox.hidden=false;$("#password-recovery-form").hidden=true;
  $("#staff-email").textContent=(user.email||"Authorized staff")+" · "+(user.app_metadata?.aogg_role||"staff");
  staffPanel.hidden=user.app_metadata?.aogg_role!=="founder";
  loadTickets();
@@ -106,6 +106,43 @@ $("#staff-invite-form").addEventListener("submit",async e=>{
  catch(err){msg(out,err.message,true)}
  finally{button.disabled=false}
 });
+
+$("#forgot-password").addEventListener("click",async()=>{
+ const email=$("#login-form").elements.email.value.trim(),out=$("#login-message");
+ if(!client){msg(out,"Password recovery is not configured yet.",true);return}
+ if(!email){msg(out,"Enter your staff email address first.",true);return}
+ const button=$("#forgot-password");button.disabled=true;msg(out,"Requesting a password-reset email…");
+ try{
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname+"#staff"});
+  if(error)throw error;
+  msg(out,"If that address belongs to an account, a password-reset email has been requested. Check your inbox and spam folder.");
+ }catch(err){msg(out,err.message||"Could not request a reset email.",true)}
+ finally{button.disabled=false}
+});
+$("#password-recovery-form").addEventListener("submit",async e=>{
+ e.preventDefault();const f=new FormData(e.target),password=String(f.get("new_password")||""),confirm=String(f.get("confirm_password")||""),out=$("#login-message");
+ if(password.length<12){msg(out,"Use at least 12 characters for your new password.",true);return}
+ if(password!==confirm){msg(out,"The passwords do not match.",true);return}
+ const button=e.target.querySelector("button[type=submit]");button.disabled=true;msg(out,"Updating password…");
+ try{
+  const {error}=await client.auth.updateUser({password});
+  if(error)throw error;
+  await client.auth.signOut();
+  e.target.reset();showLoggedOut();
+  msg(out,"Password updated. Sign in using your new password.");
+ }catch(err){msg(out,err.message||"Could not update the password.",true)}
+ finally{button.disabled=false}
+});
+if(client){
+ client.auth.onAuthStateChange((event)=>{
+  if(event==="PASSWORD_RECOVERY"){
+   loginPanel.hidden=false;inbox.hidden=true;staffPanel.hidden=true;
+   $("#login-form").hidden=true;$("#password-recovery-form").hidden=false;
+   msg($("#login-message"),"Enter and confirm your new password.");
+  }
+ });
+}
+
 $("#login-form").addEventListener("submit",async e=>{
  e.preventDefault();const f=new FormData(e.target);const out=$("#login-message");
  if(!client){msg(out,"The staff inbox is not configured yet.",true);return}
@@ -117,6 +154,6 @@ $("#login-form").addEventListener("submit",async e=>{
 $("#logout").onclick=async()=>{await client.auth.signOut();showLoggedOut()};
 $("#refresh").onclick=loadTickets;$("#status-filter").onchange=loadTickets;
 $("#refresh-staff").onclick=loadStaff;
-if(client){client.auth.getSession().then(async({data})=>{const user=data.session?.user;if(["founder","admin","moderator"].includes(user?.app_metadata?.aogg_role))showLoggedIn(user);else showLoggedOut()})}
+if(client){client.auth.getSession().then(async({data})=>{const user=data.session?.user;if(window.location.hash.includes("type=recovery"))return;if(["founder","admin","moderator"].includes(user?.app_metadata?.aogg_role))showLoggedIn(user);else showLoggedOut()})}
 else {$("#ticket-message").textContent="Secure ticket setup pending. Use the Discord invite for now."}
 })();
